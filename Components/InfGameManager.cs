@@ -445,6 +445,13 @@ public class InfGameManager : MainGameManager
     {
         notebookAngerVal = 9f / NotebookTotal;
         base.CollectNotebooks(count);
+        if (ec.GetBaldi() == null)
+        {
+            if (NotebookTotal - foundNotebooks > 0)
+                notebookAngerVal = 9f / ((float)NotebookTotal - (float)foundNotebooks);
+            else
+                notebookAngerVal = 9f;
+        }
     }
 
     internal static void UpdateData()
