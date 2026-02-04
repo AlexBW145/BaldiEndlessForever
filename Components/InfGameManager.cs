@@ -273,9 +273,10 @@ public class InfGameManager : MainGameManager
             lvlObj.roomGroup.Last(x => x.name == possible).maxRooms = 0;
             lvlObj.roomGroup.Last(x => x.name == possible).minRooms = 0;
         }
+        levelGenerationModifier.additionalRoomGroup.RemoveAll(x => stores.Contains(x.name) && !possibleStores.Contains(x.name));
 
         // Getting the base game room group are done before pre-load, let mods add in their rooms before doing something stupid;
-        lvlObj.roomGroup = lvlObj.roomGroup.Where(room => EndlessForeverPlugin.basegameRooms.Contains(room.name) || possibleStores.Contains(room.name)).ToArray();
+        lvlObj.roomGroup = lvlObj.roomGroup.Where(room => EndlessForeverPlugin.basegameRooms.Contains(room.name) || possibleStores.Contains(room.name) || levelGenerationModifier.additionalRoomGroup.Contains(room)).ToArray();
         foreach (var roomgrp in genData.moddedRooms)
             lvlObj.roomGroup = lvlObj.roomGroup.AddToArray(roomgrp);
 
@@ -480,6 +481,7 @@ public class InfGameManager : MainGameManager
             CoreGameManager.Instance.tripPlayed = false;
         }
         base.LoadNextLevel();
+        UpdateData();
     }
     private static MethodInfo 
         alarmExc = AccessTools.DeclaredMethod(typeof(BaldiTV), "Exclamation"), 

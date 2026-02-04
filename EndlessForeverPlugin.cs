@@ -39,7 +39,7 @@ public class EndlessForeverPlugin : BaseUnityPlugin
 {
     internal const string PLUGIN_GUID = "alexbw145.baldiplus.arcadeendlessforever";
     private const string PLUGIN_NAME = "Arcade Endless Forever";
-    private const string PLUGIN_VERSION = "0.0.7.0";
+    private const string PLUGIN_VERSION = "0.0.7.1";
 
     public static EndlessForeverPlugin Instance { get; private set; }
     public static readonly AssetManager arcadeAssets = new AssetManager();
@@ -55,7 +55,11 @@ public class EndlessForeverPlugin : BaseUnityPlugin
     internal Tuple<int, bool, bool> currentData { get; private set; } = new Tuple<int, bool, bool>(1, false, false);
     internal Tuple<bool, bool, bool> firstEncounters = new Tuple<bool, bool, bool>(false, false, false);
     internal SceneObject inflevel { get; private set; }
+#if false
     internal SceneObject InfPitstop { get; private set; }
+#else
+    internal SceneObject Pitstop { get; private set; }
+#endif
 
     internal static readonly Dictionary<BepInEx.PluginInfo, Action<GeneratorData>> genActions = new Dictionary<BepInEx.PluginInfo, Action<GeneratorData>>();
     internal static readonly Dictionary<ArcadeParameterOrder, Dictionary<BepInEx.PluginInfo, Action<CustomLevelGenerationParameters, System.Random>>> managerActions = new Dictionary<ArcadeParameterOrder, Dictionary<BepInEx.PluginInfo, Action<CustomLevelGenerationParameters, System.Random>>>()
@@ -265,10 +269,12 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         }
 
         yield return "Instantiating LevelObject and SceneObject";
+#if false
         InfPitstop = Instantiate(SceneObjectMetaStorage.Instance.Find(scene => scene.title == "PIT").value);
         InfPitstop.name = "Pitstop_INF";
         InfPitstop.levelAsset = Instantiate(InfPitstop.levelAsset);
         InfPitstop.levelAsset.name = "Pitstop_INF";
+#endif
         var endscene = Instantiate(Resources.FindObjectsOfTypeAll<SceneObject>().ToList().Find(x => x.name == "MainLevel_3"));
         var endlevel = Instantiate(endscene.levelObject); // For reference, this was cloned because I don't want the level objects to contain dupes of stuff when queueing this scene object to the management.
         endlevel.name = "InfLevel_Schoolhouse";
@@ -297,17 +303,17 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         endscene.AddMeta(this, ["arcade"]);
         GeneratorManagement.EnqueueGeneratorChanges(endscene);
         InfGameManager manager = new MainGameManagerBuilder<InfGameManager>()
-            .SetCustomPitstop(InfPitstop)
             .SetAllNotebooksSound(Resources.FindObjectsOfTypeAll<SoundObject>().Last(snd => snd.name == "BAL_AllNotebooks_9"))
             .SetObjectName("InfManager")
             .SetNameKey("Mode_Arcade")
             .SetLevelNumber(0)
             .Build(); // Don't tell PixelGuy about the inspiration.
+        Pitstop = (SceneObject)manager.ReflectionGetVariable("pitstop");
         /*FieldInfo[] fields = typeof(MainGameManager).GetFields(BindingFlags.Default | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
         foreach (FieldInfo fieldInfo in fields)
             fieldInfo.SetValue(manager, fieldInfo.GetValue(manager.gameObject.GetComponent<MainGameManager>()));*/
         endscene.manager = manager;
-        manager.ReflectionSetVariable("destroyOnLoad", true);
+        //manager.ReflectionSetVariable("destroyOnLoad", true);
 
         /*RoomGroup[] oldrg = endlevel.roomGroup.Clone() as RoomGroup[];
         RoomGroup[] lvl3rg = Resources.FindObjectsOfTypeAll<SceneObject>().ToList().Find(x => x.name == "MainLevel_3").levelObject.roomGroup;
@@ -1870,8 +1876,7 @@ internal class ArcadeEndlessForeverSave : ModdedSaveGameIOBinary
         IsInfGamemode = IsINF(instance);
     }
 
-    private bool IsINF(CoreGameManager instance) => instance.sceneObject == EndlessForeverPlugin.Instance.inflevel || instance.nextLevel == EndlessForeverPlugin.Instance.inflevel
-        || instance.sceneObject == EndlessForeverPlugin.Instance.InfPitstop;
+    private bool IsINF(CoreGameManager instance) => instance.sceneObject == EndlessForeverPlugin.Instance.inflevel || instance.nextLevel == EndlessForeverPlugin.Instance.inflevel;
 
     public override void Reset()
     {

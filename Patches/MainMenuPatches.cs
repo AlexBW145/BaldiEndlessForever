@@ -60,7 +60,7 @@ namespace EndlessFloorsForever.Patches
                 evl.gameObject.SetActive(true);
                 if (curF.floorNum > 4)
                 {
-                    gl.LoadLevel(EndlessForeverPlugin.Instance.InfPitstop);
+                    gl.LoadLevel(EndlessForeverPlugin.Instance.Pitstop);
                     CoreGameManager.Instance.nextLevel = EndlessForeverPlugin.Instance.inflevel;
                     CoreGameManager.Instance.AddPoints(FloorData.GetYTPsAtFloor(curF.floorNum), 0, false, false, false);
                 }
