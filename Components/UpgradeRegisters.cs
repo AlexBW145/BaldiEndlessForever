@@ -6,6 +6,7 @@ using System.Text;
 
 namespace EndlessFloorsForever.Components;
 
+[Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
 public static class EndlessUpgradeRegisters
 {
     // NOTE TO MODDERS: IF YOU WANT TO CREATE YOUR OWN UPGRADES AS A SEPERATE MOD, INHERIT FROM STANDARDUPGRADE AND OVERRIDE THE GETICON FUNCTION!!

@@ -1,12 +1,10 @@
 ﻿using HarmonyLib;
 using MTM101BaldAPI;
-using MTM101BaldAPI.Components;
-using MTM101BaldAPI.Registers;
+using MTM101BaldAPI.Components.Animation;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -21,81 +19,49 @@ namespace EndlessFloorsForever.Components
         [SerializeField]
         internal PriceTag[] tags = new PriceTag[0];
         private List<Pickup> pickups = new List<Pickup>();
-        internal List<StandardUpgrade> upgrades = new List<StandardUpgrade>();
-        private float minSaleDiscount = 0.5f;
-        private float maxSaleDiscount = 0.9f;
+        private float minSaleDiscount = 0.5f, maxSaleDiscount = 0.9f;
 
         [SerializeField]
-        private float saleChance = 0.05f;
-
-        [Range(0f, 127f)]
-        public int alarmNoiseValue = 127;
+        private int alarmNoiseValue = 127, restockPrice = 250, aidLimit = 100;
 
         [SerializeField]
-        private int restockPrice = 250;
+        private float saleChance = 0.05f, baldiStealAnger = 2.5f;
+
+        private int notebooksAtLastReset, totalCustomers;
+
+        private bool playerEntered, playerLeft, itemPurchased, inGameMode, open, thief, alarmStarted;
 
         [SerializeField]
-        private float baldiStealAnger = 2.5f;
-
-        [SerializeField]
-        private int aidLimit = 100;
-
-        private int notebooksAtLastReset;
-
-        private int totalCustomers;
-
-        private bool playerEntered;
-
-        private bool playerLeft;
-
-        private bool itemPurchased;
-
-        private bool inGameMode;
-
-        private bool open;
-
-        private bool thief;
-
-        private bool alarmStarted;
-
-        [SerializeField]
-        internal SoundObject audBell;
-        [SerializeField]
-        internal SoundObject audAlarm;
+        internal SoundObject audBell, audAlarm;
         [SerializeField]
         internal AudioManager alarmAudioManager;
         [SerializeField]
         internal TextMeshPro mapPriceText;
 
         [SerializeField]
-        internal CustomSpriteAnimator animator;
+        internal CustomSpriteRendererAnimator animator;
         [SerializeField]
         internal CustomVolumeAnimator mouthAnimator;
         [SerializeField]
         internal AudioManager storekeeperAudMan;
         [SerializeField]
         internal Transform johnnyHotspot;
+        [SerializeField] internal ItemObject stickerBase;
 
         [SerializeField] internal SoundObject audWelcome, audFirstTime, audBuy1, audBuy2, audAid, audDenied1, audDenied2, audDenied3, audExit1, audExit2, audBuyExit1, audBuyExit2, audBusPass, audFieldTrip, audMap;
 
-        internal static readonly Dictionary<string, CustomAnimation<Sprite>> anims = new Dictionary<string, CustomAnimation<Sprite>>();
         internal static readonly List<string[]> animDefines = new List<string[]>();
-
-        private ItemObject upgradeObject => EndlessForeverPlugin.arcadeAssets["Store/UpgradeObject"] as ItemObject;
 
         public override void Initialize(RoomController room)
         {
             base.Initialize(room);
             johnnyHotspot.GetComponent<ItemAcceptor>().OnInsert = new UnityEvent();
             johnnyHotspot.GetComponent<ItemAcceptor>().OnInsert.AddListener(GivenBusPass);
-            anims.Do(x => animator.animations.Add(x.Key, x.Value));
-            mouthAnimator.animator = animator;
             mouthAnimator.animations = animDefines[0];
-            mouthAnimator.sensitivity = null;
             roomBase.SetParent(room.objectObject.transform);
             inGameMode = CoreGameManager.Instance.sceneObject.levelTitle == "PIT";
 
-            for (int i = 0; i < room.itemSpawnPoints.Count; i++)
+            for (int i = 0; i < Mathf.FloorToInt(Mathf.Abs(BaseGameManager.Instance.CurrentLevel) / 4) + 2 && i < room.itemSpawnPoints.Count; i++)
             {
                 ItemSpawnPoint itemSpawnPoint = room.itemSpawnPoints[i];
                 Pickup pickup = room.ec.CreateItem(room, CoreGameManager.Instance.NoneItem, itemSpawnPoint.position);
@@ -139,60 +105,28 @@ namespace EndlessFloorsForever.Components
 
         private void Restock()
         {
-            upgrades.Clear();
-            PopulateShop();
             for (int i = 0; i < pickups.Count; i++)
             {
-                Pickup pickup = pickups[i];
-                pickup.gameObject.GetOrAddComponent<UpgradePickupMarker>().upgrade = upgrades[i];
-                pickup.AssignItem(upgradeObject);
-
-                pickup.gameObject.GetComponent<UpgradePickupMarker>().discounted = UnityEngine.Random.value < saleChance;
-                pickup.gameObject.GetComponent<UpgradePickupMarker>().discountRange = UnityEngine.Random.Range(minSaleDiscount, maxSaleDiscount);
-                pickup.showDescription = true;
-                pickup.free = false;
-                pickup.gameObject.SetActive(true);
-            }
-            UpdateAllTags();
-        }
-
-        public void PopulateShop()
-        {
-            try
-            {
-                List<WeightedSelection<StandardUpgrade>> upgradesTemp = new List<WeightedSelection<StandardUpgrade>>();
-                EndlessForeverPlugin.Upgrades.Do(x =>
+                if (BaseGameManager.Instance.GameMode != GameMode.Endless)
                 {
-                    if (x.Key == "none") return;
-                    if (x.Value.weight == 0) return;
-                    if (!x.Value.ShouldAppear(EndlessForeverPlugin.Instance.gameSave.GetUpgradeCount(x.Value.id))) return;
-                    upgradesTemp.Add(new WeightedSelection<StandardUpgrade>()
-                    {
-                        selection = x.Value,
-                        weight = x.Value.weight
-                    });
-                });
-                WeightedSelection<StandardUpgrade>[] weightedUpgrades = upgradesTemp.ToArray();
-                upgradesTemp = null;
-                for (int i = 0; i < pickups.Count; i++)
+                    pickups[i].AssignItem(stickerBase);
+                    pickups[i].price = pickups[i].item.price;
+                    UpdateTag(pickups[i], tags[i]);
+                    pickups[i].gameObject.SetActive(true);
+                    pickups[i].showDescription = true;
+                }
+                else
                 {
-                    if (weightedUpgrades.Length == 0)
-                    {
-                        upgrades.Add(EndlessForeverPlugin.Upgrades["error"]);
-                        continue;
-                    }
-                    StandardUpgrade gu = WeightedSelection<StandardUpgrade>.RandomSelection(weightedUpgrades);
-                    upgrades.Add(gu);
-                    if (!gu.ShouldAppear(EndlessForeverPlugin.Instance.gameSave.GetUpgradeCount(gu.id) + upgrades.Where(x => x == gu).Count()))
-                        weightedUpgrades = weightedUpgrades.Where(x => x.selection.id != gu.id).ToArray();
+                    pickups[i].gameObject.SetActive(false);
                 }
             }
-            catch (Exception ex)
-            {
-                MTM101BaldiDevAPI.CauseCrash(EndlessForeverPlugin.Instance.Info, ex);
-            }
         }
-
+        [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
+        public void PopulateShop()
+        {
+            MTM101BaldiDevAPI.CauseCrash(EndlessForeverPlugin.Instance.Info, new NotImplementedException("Attempted to call `PopulateShop()` in v0.13.X"));
+        }
+        [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
         public static StandardUpgrade GetRandomValidUpgrade(int seed)
         {
             List<WeightedSelection<StandardUpgrade>> upgradesTemp = new List<WeightedSelection<StandardUpgrade>>();
@@ -212,32 +146,27 @@ namespace EndlessFloorsForever.Components
             return WeightedSelection<StandardUpgrade>.ControlledRandomSelection(weightedUpgrades, new System.Random(seed));
         }
 
-        public void UpdateAllTags()
+        public void UpdateTag(Pickup pickup, PriceTag tag)
         {
-            for (int i = 0; i < pickups.Count; i++)
+            if (pickup.item.itemType == Items.None)
             {
-                Pickup pickup = pickups[i];
-                if (pickup.item.itemType == Items.None || upgrades[i].id == "error")
-                {
-                    pickup.gameObject.SetActive(false);
-                    tags[i].SetText(LocalizationManager.Instance.GetLocalizedText(upgrades[i].id == "error" ? "TAG_Out" : "TAG_Sold"));
-                    continue;
-                }
-                int originalPrice = upgrades[i].GetCost(EndlessForeverPlugin.Instance.gameSave.GetUpgradeCount(upgrades[i].id));
-                int finalPrice = originalPrice;
-                if (pickup.gameObject.GetComponent<UpgradePickupMarker>().discounted)
-                {
-                    float discount = pickup.gameObject.GetComponent<UpgradePickupMarker>().discountRange; // Why update it every time WHEN IT CAN REDO THE SALE ITSELF!
-                    float discount2 = finalPrice * discount;
-                    finalPrice = Mathf.RoundToInt(discount2 - discount2 % 10f);
-                    tags[i].SetSale(originalPrice, finalPrice);
-                }
-                else
-                    tags[i].SetText(finalPrice.ToString());
-                pickup.price = finalPrice;
-                pickup.free = false;
-                pickup.gameObject.SetActive(true);
+                pickup.gameObject.SetActive(false);
+                tag.SetText(LocalizationManager.Instance.GetLocalizedText("TAG_Sold"));
+                return;
             }
+            int originalPrice = pickup.item.price, finalPrice = originalPrice;
+            if (UnityEngine.Random.value < saleChance)
+            {
+                float discount = UnityEngine.Random.Range(minSaleDiscount, maxSaleDiscount); // Hi there are stickers.
+                float discount2 = finalPrice * discount;
+                finalPrice = Mathf.RoundToInt(discount2 - discount2 % 10f);
+                tag.SetSale(originalPrice, finalPrice);
+            }
+            else
+                tag.SetText(finalPrice.ToString());
+            pickup.price = finalPrice;
+            pickup.free = false;
+            pickup.gameObject.SetActive(true);
         }
         
         public override void OnGenerationFinished()
@@ -387,7 +316,6 @@ namespace EndlessFloorsForever.Components
                 if (!alarmStarted)
                     SetOffAlarm();
             }
-            UpdateAllTags();
         }
 
         private void ItemDenied(Pickup pickup, int player)
@@ -400,7 +328,7 @@ namespace EndlessFloorsForever.Components
                     storekeeperAudMan.FlushQueue(true);
                     storekeeperAudMan.QueueAudio(audAid);
                     EndlessForeverPlugin.Instance.gameSave.upgradeStoreHelped = true;
-                    CoreGameManager.Instance.AddPoints(-CoreGameManager.Instance.GetPoints(player), player, playAnimation: true, false);
+                    CoreGameManager.Instance.AddPoints(-CoreGameManager.Instance.GetPoints(player), player, true, false, false);
                     itemPurchased = true;
                     playerLeft = false;
                 }
@@ -415,7 +343,7 @@ namespace EndlessFloorsForever.Components
             if (CoreGameManager.Instance.GetPoints(0) >= restockPrice)
             {
                 Restock();
-                CoreGameManager.Instance.AddPoints(-restockPrice, 0, true, false);
+                CoreGameManager.Instance.AddPoints(-restockPrice, 0, true, false, false);
                 CoreGameManager.Instance.audMan.PlaySingle(audBell);
                 if (!storekeeperAudMan.QueuedUp)
                     storekeeperAudMan.QueueRandomAudio([audBuy1, audBuy2]);
@@ -436,7 +364,7 @@ namespace EndlessFloorsForever.Components
             if (CoreGameManager.Instance.GetPoints(0) >= CoreGameManager.Instance.nextLevel.mapPrice)
             {
                 purchased = true;
-                CoreGameManager.Instance.AddPoints(-CoreGameManager.Instance.nextLevel.mapPrice, 0, true, false);
+                CoreGameManager.Instance.AddPoints(-CoreGameManager.Instance.nextLevel.mapPrice, 0, true, false, false);
                 if (!storekeeperAudMan.QueuedUp)
                     storekeeperAudMan.QueueAudio(audMap);
             }
@@ -444,7 +372,7 @@ namespace EndlessFloorsForever.Components
             {
                 CoreGameManager.Instance.johnnyHelped = true;
                 purchased = true;
-                CoreGameManager.Instance.AddPoints(-CoreGameManager.Instance.GetPoints(0), 0, true, false);
+                CoreGameManager.Instance.AddPoints(-CoreGameManager.Instance.GetPoints(0), 0, true, false, false);
                 storekeeperAudMan.FlushQueue(true);
                 storekeeperAudMan.QueueAudio(audAid);
             }
@@ -520,8 +448,6 @@ namespace EndlessFloorsForever.Components
             foreach (Cell cell in room.cells)
                 if (cell.hasLight)
                     cell.SetLight(on: true);
-
-            UpdateAllTags();
         }
 
         private void Close()
@@ -548,7 +474,7 @@ namespace EndlessFloorsForever.Components
                     door.Tile.gameObject.GetComponentInChildren<Door>().Lock(true);
         }
     }
-
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
     public class UpgradePickupMarker : MonoBehaviour
     {
         public StandardUpgrade upgrade;
@@ -563,8 +489,8 @@ namespace EndlessFloorsForever.Components
                 Pickup pickup = markers[i].gameObject.GetComponent<Pickup>();
                 pickup.AssignItem(pickup.item); //refresh
             }
-            if (BaseGameManager.Instance.Ec.rooms.Exists(store => store.functionObject.GetComponent<UpgradeWarehouseRoomFunction>() != null))
-                BaseGameManager.Instance.Ec.rooms.Find(store => store.functionObject.GetComponent<UpgradeWarehouseRoomFunction>() != null).functionObject.GetComponent<UpgradeWarehouseRoomFunction>().UpdateAllTags();
+            /*if (BaseGameManager.Instance.Ec.rooms.Exists(store => store.functionObject.GetComponent<UpgradeWarehouseRoomFunction>() != null))
+                BaseGameManager.Instance.Ec.rooms.Find(store => store.functionObject.GetComponent<UpgradeWarehouseRoomFunction>() != null).functionObject.GetComponent<UpgradeWarehouseRoomFunction>().UpdateAllTags();*/
         }
     }
 }

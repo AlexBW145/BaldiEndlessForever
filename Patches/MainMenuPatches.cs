@@ -4,13 +4,10 @@ using MTM101BaldAPI;
 using MTM101BaldAPI.Reflection;
 using MTM101BaldAPI.SaveSystem;
 using System.Linq;
-using System.Runtime.InteropServices.ComTypes;
-using System.Xml.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace EndlessFloorsForever.Patches
 {
@@ -65,18 +62,12 @@ namespace EndlessFloorsForever.Patches
                 {
                     gl.LoadLevel(EndlessForeverPlugin.Instance.InfPitstop);
                     CoreGameManager.Instance.nextLevel = EndlessForeverPlugin.Instance.inflevel;
-                    CoreGameManager.Instance.AddPoints(FloorData.GetYTPsAtFloor(curF.floorNum), 0, false, false);
+                    CoreGameManager.Instance.AddPoints(FloorData.GetYTPsAtFloor(curF.floorNum), 0, false, false, false);
                 }
                 else
                     gl.LoadLevel(EndlessForeverPlugin.Instance.inflevel);
                 if (curF.floorNum >= 6)
                 {
-                    for (int i = 6; i < curF.floorNum; i++)
-                    {
-                        if (EndlessForeverPlugin.Instance.gameSave.Counters["slots"] >= 9) break;
-                        if ((i % (3 * Mathf.Max(1, Mathf.Min(EndlessForeverPlugin.Instance.gameSave.Counters["slots"], 9)))) == 0)
-                            EndlessForeverPlugin.Instance.gameSave.Counters["slots"]++;
-                    }
                 }
                 evl.Initialize();
                 EndlessForeverPlugin.Instance.gameSave.IsInfGamemode = true;
@@ -150,9 +141,7 @@ namespace EndlessFloorsForever.Patches
                         newgame.OnPress = new UnityEvent();
                         newgame.OnPress.AddListener(() =>
                         {
-                            var prevupgrades = EndlessForeverPlugin.Instance.gameSave.Upgrades;
-                            var previnbox = EndlessForeverPlugin.Instance.gameSave.inbox;
-                            var prevcounters = EndlessForeverPlugin.Instance.gameSave.Counters;
+                            var prevupgrades = PlayerFileManager.Instance.savedGameData.stickerInventory;
 
                             EndlessForeverPlugin.Instance.gameSave.currentFloor = EndlessForeverPlugin.Instance.gameSave.startingFloor;
                             InfGameManager.UpdateData();
@@ -163,8 +152,6 @@ namespace EndlessFloorsForever.Patches
                             newgame.transform.parent.gameObject.SetActive(false);
                             gl.CheckSeed();
                             int lives = 2;
-                            if (prevcounters.ContainsKey("bonuslife"))
-                                lives += Mathf.Min(prevcounters["bonuslife"], 3);
                             gl.Initialize(lives);
                             gl.SetMode((int)Mode.Main);
                             gl.ApplyGameSettingsForHideSeek();
@@ -176,9 +163,7 @@ namespace EndlessFloorsForever.Patches
                             EndlessForeverPlugin.Instance.gameSave.IsInfGamemode = true;
                             gl.SetSave(true);
 
-                            EndlessForeverPlugin.Instance.gameSave.Upgrades = prevupgrades;
-                            EndlessForeverPlugin.Instance.gameSave.inbox = previnbox;
-                            EndlessForeverPlugin.Instance.gameSave.Counters = prevcounters;
+                            StickerManager.Instance.stickerInventory = prevupgrades;
 
                         });
                         newgame.OnHighlight = new UnityEvent();

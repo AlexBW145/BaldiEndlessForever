@@ -5,12 +5,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Text;
 using UnityEngine;
 using MTM101BaldAPI.PlusExtensions;
 using MTM101BaldAPI.Components;
 using System.Reflection.Emit;
-
+#if false
 namespace EndlessFloorsForever.Patches
 {
     [HarmonyPatch]
@@ -213,3 +212,4 @@ namespace EndlessFloorsForever.Patches
         }
     }
 }
+#endif

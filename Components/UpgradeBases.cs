@@ -1,14 +1,4 @@
-﻿using EndlessFloorsForever;
-using HarmonyLib;
-using MTM101BaldAPI;
-using MTM101BaldAPI.Components;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using TMPro;
+﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,6 +6,7 @@ namespace EndlessFloorsForever.Components;
 
 public static class StorePatchHelpers
 {
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
     public static void UpdateUpgradeBar(ref Image[] ___inventoryImage, ref ItemObject ___defaultItem)
     {
         for (int i = 0; i < 5; i++)
@@ -27,7 +18,7 @@ public static class StorePatchHelpers
                 ___inventoryImage[i].sprite = EndlessForeverPlugin.Upgrades[saveData.id].GetIcon(saveData.count - 1);
         }
     }
-
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
     public static void UpdateUpgradeBar(ref Image[] ___inventoryImage, ItemObject ___defaultItem) // FOR INBOX
     {
         for (int i = 0; i < 5; i++)
@@ -55,7 +46,7 @@ public struct UpgradeLevel
     public string descLoca;
 }
 
-
+[Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
 public class StandardUpgrade
 {
     public string id { internal set; get; }
@@ -70,7 +61,7 @@ public class StandardUpgrade
     }
 
     protected int ClampLvl(int level) => Mathf.Clamp(level, 0, levels.Length - 1);
-    public virtual Sprite GetIcon(int level) => EndlessForeverPlugin.Instance.UpgradeIcons[GetIconKey(level)]; // You should read what UpgradeClasses.cs says...
+    public virtual Sprite GetIcon(int level) => throw new NotImplementedException(); //EndlessForeverPlugin.Instance.UpgradeIcons[GetIconKey(level)]; // You should read what UpgradeClasses.cs says...
     public virtual string GetIconKey(int level) => levels[ClampLvl(level)].icon;
     public virtual int GetCost(int level) => levels[ClampLvl(level)].cost;
     public virtual string GetLoca(int level) => levels[ClampLvl(level)].descLoca;

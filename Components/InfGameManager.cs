@@ -4,10 +4,8 @@ using MTM101BaldAPI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using UnityEngine;
 using EndlessFloorsForever.Patches;
-using MTM101BaldAPI.Reflection;
 using System.Collections;
 using System.Reflection;
 
@@ -17,7 +15,7 @@ public class InfGameManager : MainGameManager
 {
     protected override void AwakeFunction()
     {
-        defaultLives = 2 + EndlessForeverPlugin.Instance.gameSave.GetUpgradeCount("bonuslife");
+        defaultLives = 2;
     }
     protected new void Start() => UpdateData();
 
@@ -61,6 +59,8 @@ public class InfGameManager : MainGameManager
     }
 
     [SerializeField] internal SoundObject F99AllNotebooks;
+    private bool isFinale;
+    internal bool Is99 => isFinale;
 
     public override void PrepareLevelGenerationData()
     {
@@ -76,6 +76,7 @@ public class InfGameManager : MainGameManager
         lvlObj.finalLevel = false;
         lvlObj.name = $"EndlessF{sceneObj.levelNo}";
         System.Random rng = new System.Random(CoreGameManager.Instance.Seed() + sceneObj.levelNo);
+        isFinale = (currentFD.FloorID % 30) == 0;
 
         // Standard Stuff
         lvlObj.potentialItems = genData.items.ToArray();
@@ -121,8 +122,8 @@ public class InfGameManager : MainGameManager
         lvlObj.maxPostPlotSpecialHalls = 0;
         lvlObj.minPrePlotSpecialHalls = currentFD.minSpecialHalls;
         lvlObj.maxPrePlotSpecialHalls = currentFD.maxSpecialHalls;
-        lvlObj.potentialPostPlotSpecialHalls = new WeightedRoomAsset[0];
-        lvlObj.potentialPrePlotSpecialHalls = genData.hallInsertions.ToArray();
+        lvlObj.potentialPostPlotSpecialHalls = genData.hallInsertions.ToArray();
+        lvlObj.potentialPrePlotSpecialHalls = [];
         lvlObj.prePlotSpecialHallChance = 0.5f;
 
         lvlObj.maxHallsToRemove = Mathf.Min(currentFD.FloorID / 2, 6);
@@ -167,9 +168,9 @@ public class InfGameManager : MainGameManager
                 var oldman = structure.parameters;
                 structure.parameters = new StructureParameters()
                 {
-                    prefab = [.. oldman.prefab],
-                    chance = [.. oldman.chance],
-                    minMax = [.. oldman.minMax],
+                    prefab = [.. oldman?.prefab ?? []],
+                    chance = [.. oldman?.chance ?? []],
+                    minMax = [.. oldman?.minMax ?? []],
                 };
                 continue;
             }
@@ -184,9 +185,9 @@ public class InfGameManager : MainGameManager
                 var oldman = structure.selection.parameters;
                 structure.selection.parameters = new StructureParameters()
                 {
-                    prefab = [.. oldman.prefab],
-                    chance = [.. oldman.chance],
-                    minMax = [.. oldman.minMax],
+                    prefab = [.. oldman?.prefab ?? []],
+                    chance = [.. oldman?.chance ?? []],
+                    minMax = [.. oldman?.minMax ?? []],
                 };
                 continue;
             }
@@ -195,7 +196,7 @@ public class InfGameManager : MainGameManager
         lvlObj.potentialStructures = structures2.ToArray();
 
         if (lvlObj.forcedStructures.ToList().Exists(struc => struc?.prefab is Structure_StudentSpawner))
-            lvlObj.forcedStructures.First(struc => struc?.prefab is Structure_StudentSpawner).parameters.minMax = [new IntVector2(rng.Next(lvlObj.exitCount - 1, Mathf.RoundToInt(sceneObj.levelNo / 4)), rng.Next(lvlObj.exitCount - 1, Mathf.RoundToInt(sceneObj.levelNo / 2)))];
+            lvlObj.forcedStructures.First(struc => struc?.prefab is Structure_StudentSpawner).parameters.minMax = [new IntVector2(rng.Next(Mathf.RoundToInt(sceneObj.levelNo / 12), Mathf.RoundToInt(sceneObj.levelNo / 4)), rng.Next(Mathf.RoundToInt(sceneObj.levelNo / 8), Mathf.RoundToInt(sceneObj.levelNo / 2)))];
         if (lvlObj.forcedStructures.ToList().Exists(struc => struc?.prefab is Structure_PowerLever))
         {
             var powerlever = lvlObj.forcedStructures.First(struc => struc?.prefab is Structure_PowerLever);
@@ -239,11 +240,11 @@ public class InfGameManager : MainGameManager
 
         lvlObj.standardLightColor = Color.Lerp(Color.Lerp(lvlObj.standardLightColor, coldColor, coldLight), warmColor, warmLight);
 
-        if ((currentFD.FloorID % 99) == 0)
+        if (isFinale)
             lvlObj.standardLightColor = Color.Lerp(lvlObj.standardLightColor, Color.red, 0.3f);
 
         float rgb = Mathf.Max(16f, 255f - (currentFD.FloorID * 5));
-        lvlObj.standardDarkLevel = new Color(rgb / 255, rgb / 255, rgb / 255);
+        //lvlObj.standardDarkLevel = new Color(rgb / 255, rgb / 255, rgb / 255);
         lvlObj.standardLightStrength = Mathf.Max(Mathf.RoundToInt(4f / (currentFD.FloorID / 24f)), 3);
         lvlObj.maxLightDistance = rng.Next(6, Mathf.Clamp(Mathf.FloorToInt(currentFD.FloorID / 2), 6, 12));
 
@@ -256,11 +257,9 @@ public class InfGameManager : MainGameManager
         lvlObj.minEventGap = currentFD.classRoomCount >= 14 ? 30f : 60f;
 
         // Rooms
-        List<string> possibleStores = ["Store", "UpgradeStation", "BountyStation"];
+        List<string> possibleStores = ["UpgradeStation", "BountyStation"];
         possibleStores.ControlledShuffle(rng);
         string[] stores = new string[Mathf.Min(((currentFD.FloorID % 4) == 0) ? Mathf.CeilToInt(currentFD.FloorID / 20f) : 0, possibleStores.Count)];
-        if (stores.Length == 1)
-            possibleStores.Remove("UpgradeStation"); // Make it not appear as the only shop.
         for (int i = 0; i < stores.Length; i++)
             stores[i] = possibleStores[i];
         foreach (var store in stores)
@@ -411,7 +410,7 @@ public class InfGameManager : MainGameManager
         lvlObj.timeBonusLimit = 90f * Mathf.Ceil(currentFD.maxSize / 24f);
         lvlObj.timeLimit = (180f * Mathf.Ceil(currentFD.maxSize / 24f)) + (60f * Mathf.Ceil(currentFD.classRoomCount / 3f));
 
-        if ((currentFD.FloorID % 99) == 0) // Oh no...
+        if (isFinale) // Oh no...
             lvlObj.timeLimit = float.PositiveInfinity;
 
         copy = Makecopy((CustomLevelGenerationParameters)lvlObj);
@@ -426,16 +425,19 @@ public class InfGameManager : MainGameManager
         }
     }
 
+    private static FieldInfo
+        _baldiAngerRate = AccessTools.DeclaredField(typeof(TimeOut), "baldiAngerRate"),
+        _baldiAngerAmount = AccessTools.DeclaredField(typeof(TimeOut), "baldiAngerAmount");
     public override void Initialize()
     {
         if (CoreGameManager.Instance.lastLevelNumber > levelNo) // Help previous version saves able to do field trips.
             CoreGameManager.Instance.lastLevelNumber = levelNo;
-        if (CoreGameManager.Instance.lifeMode != LifeMode.Explorer && (EndlessForeverPlugin.currentFloorData.FloorID % 99) == 0)
+        if (CoreGameManager.Instance.lifeMode != LifeMode.Explorer && isFinale)
         {
             AccessTools.Field(typeof(MainGameManager), "allNotebooksNotification").SetValue(this, F99AllNotebooks);
             outage = FindObjectOfType<TimeOut>();
-            outage.ReflectionSetVariable("baldiAngerRate", 9f);
-            outage.ReflectionSetVariable("baldiAngerAmount", 0.9f);
+            _baldiAngerRate.SetValue(outage, 9f);
+            _baldiAngerAmount.SetValue(outage, 0.9f);
         }
         base.Initialize();
         notebookAngerVal = 9f / NotebookTotal;
@@ -479,13 +481,14 @@ public class InfGameManager : MainGameManager
         }
         base.LoadNextLevel();
     }
-    private static MethodInfo alarmExc = AccessTools.DeclaredMethod(typeof(BaldiTV), "Exclamation");
-    private static MethodInfo tvQueue = AccessTools.DeclaredMethod(typeof(BaldiTV), "QueueEnumerator");
+    private static MethodInfo 
+        alarmExc = AccessTools.DeclaredMethod(typeof(BaldiTV), "Exclamation"), 
+        tvQueue = AccessTools.DeclaredMethod(typeof(BaldiTV), "QueueEnumerator");
     private TimeOut outage;
 
     protected override void AllNotebooks()
     {
-        if (!allNotebooksFound && CoreGameManager.Instance.lifeMode != LifeMode.Explorer && (EndlessForeverPlugin.currentFloorData.FloorID % 99) == 0)
+        if (!allNotebooksFound && CoreGameManager.Instance.lifeMode != LifeMode.Explorer && isFinale)
         {
             var tvman = CoreGameManager.Instance.GetHud(0).BaldiTv;
             AudioManager audMan = AccessTools.DeclaredField(typeof(EnvironmentController), "audMan").GetValue(ec) as AudioManager;

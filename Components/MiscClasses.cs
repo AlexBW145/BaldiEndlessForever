@@ -190,7 +190,7 @@ namespace EndlessFloorsForever.Components
 
         public int minFacultyRoomCount => Mathf.CeilToInt(maxFacultyRoomCount * 0.88f);
 
-        public int exitCount => (FloorID % 99 == 0) ? 16 : Mathf.Clamp(Mathf.CeilToInt(FloorID / 9) + 1, 1, 8);
+        public int exitCount => (FloorID % 30 == 0) ? 16 : Mathf.Clamp(Mathf.CeilToInt(FloorID / 9) + 1, 1, 8);
 
         public int maxSize
         {
@@ -238,11 +238,9 @@ namespace EndlessFloorsForever.Components
 
         public CustomLevelGenerationParameters lvlObj { get; private set; }
 
-        public GeneratorData(CustomLevelGenerationParameters lvlObj)
+        public GeneratorData(CustomLevelGenerationParameters lvlObj) : this()
         {
             this.lvlObj = lvlObj;
-            foreach (RoomCategory cat in EnumExtensions.GetValues<RoomCategory>())
-                roomAssets.Add(cat, new List<WeightedRoomAsset>());
         }
 
         internal GeneratorData()

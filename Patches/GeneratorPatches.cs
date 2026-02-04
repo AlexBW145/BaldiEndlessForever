@@ -1,17 +1,9 @@
-﻿using EndlessFloorsForever.Components;
-using HarmonyLib;
-using MonoMod.Utils;
-using MTM101BaldAPI;
-using MTM101BaldAPI.Registers;
+﻿using HarmonyLib;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Runtime.CompilerServices;
-using System.Text;
-using UnityEngine;
 
 namespace EndlessFloorsForever.Patches
 {
@@ -50,7 +42,7 @@ namespace EndlessFloorsForever.Patches
 
     [HarmonyPatch(typeof(LevelGenerator), nameof(LevelGenerator.Generate), MethodType.Enumerator)]
     class MoarExits
-    {
+    { // I should make this not replace and instead add in.
         static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             var matcher = new CodeMatcher(instructions) // If it throws invalid, some mod already patched that or the code has changed. But this exists just in case...

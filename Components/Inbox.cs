@@ -1,14 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace EndlessFloorsForever.Components
 {
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
     public class Inbox : MonoBehaviour, IClickable<int>
     {
         [SerializeField] private Canvas canvas;
@@ -177,7 +176,7 @@ namespace EndlessFloorsForever.Components
                 StandardUpgrade myG = EndlessForeverPlugin.Upgrades[data.id];
                 int level = EndlessForeverPlugin.Instance.gameSave.GetUpgradeCount(myG.id);
                 int sellPrice = myG.CalculateSellPrice(level);
-                CoreGameManager.Instance.AddPoints(sellPrice, 0, true, false);
+                CoreGameManager.Instance.AddPoints(sellPrice, 0, true, false, false);
                 EndlessForeverPlugin.Instance.gameSave.SellUpgrade(data.id);
                 UpdateSlots();
                 ChangeDesc("");
@@ -196,7 +195,7 @@ namespace EndlessFloorsForever.Components
                 if (!EndlessForeverPlugin.Instance.gameSave.CanPurchaseUpgrade(myG, myG.behavior, false)) // Why do it the other way since it doesn't update on its own??
                 {
                     int sellPrice = myG.CalculateSellPrice(level);
-                    CoreGameManager.Instance.AddPoints(sellPrice, 0, true, false);
+                    CoreGameManager.Instance.AddPoints(sellPrice, 0, true, false, false);
                     EndlessForeverPlugin.Instance.gameSave.SellUpgrade(data.id);
                 }
                 else

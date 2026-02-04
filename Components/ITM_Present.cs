@@ -10,7 +10,7 @@ namespace EndlessFloorsForever.Components
 {
     public class ITM_Present : Item
     {
-        public static List<WeightedItemObject> potentialObjects { get; private set; } = new List<WeightedItemObject>();
+        public static readonly List<WeightedItemObject> potentialObjects = new List<WeightedItemObject>();
         private static float[] LuckValues => [1f, 1.45f, 2f, 3f, 4.50f, 5.95f]; // [1f, 1.45f, 2f, 2.37f, 3f, 4f];
 
         public override bool Use(PlayerManager pm)

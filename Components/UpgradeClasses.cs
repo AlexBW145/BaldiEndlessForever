@@ -1,14 +1,11 @@
 ﻿using HarmonyLib;
 using MTM101BaldAPI;
-using MTM101BaldAPI.Reflection;
 using System;
-using System.Collections.Generic;
 using System.Reflection;
-using System.Text;
 using UnityEngine;
 
 namespace EndlessFloorsForever.Components;
-
+[Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
 class BrokenUpgrade : StandardUpgrade
 {
     public BrokenUpgrade(string id, int weight) : base(id, weight) { }
@@ -21,7 +18,7 @@ class BrokenUpgrade : StandardUpgrade
 
     public override void OnPurchase() => MTM101BaldiDevAPI.CauseCrash(EndlessForeverPlugin.Instance.Info, new NotImplementedException("Attempted to buy Error upgrade!"));
 }
-
+[Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
 class RerollUpgrade : StandardUpgrade
 {
     public RerollUpgrade(string id, int weight) : base(id, weight) { }
@@ -32,14 +29,14 @@ class RerollUpgrade : StandardUpgrade
         throw new NotImplementedException("WHY ARE YOU PURCHASING AN OLD REROLL??");
     }
 }
-
+[Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
 class ExitUpgrade : StandardUpgrade
 {
     public ExitUpgrade(string id, int weight) : base(id, weight) { }
 
     public override bool ShouldAppear(int currentLevel) => base.ShouldAppear(currentLevel) && (EndlessForeverPlugin.currentFloorData.exitCount > (currentLevel + 1) * 2);
 }
-
+[Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
 class SlotUpgrade : StandardUpgrade
 {
     public SlotUpgrade(string id, int weight) : base(id, weight) { }
@@ -54,7 +51,7 @@ class SlotUpgrade : StandardUpgrade
 
     public override bool ShouldAppear(int currentLevel) => base.ShouldAppear(currentLevel) && CoreGameManager.Instance.sceneObject.levelTitle == "PIT";
 }
-
+[Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
 class ExtraLifeUpgrade : StandardUpgrade
 {
     public ExtraLifeUpgrade(string id, int weight) : base(id, weight) { }
@@ -71,7 +68,7 @@ class ExtraLifeUpgrade : StandardUpgrade
     public override bool ShouldAppear(int currentLevel) => base.ShouldAppear(currentLevel) && CoreGameManager.Instance.lifeMode != LifeMode.Intense
             && CoreGameManager.Instance.Lives < (int)_defaultLives.GetValue(BaseGameManager.Instance);
 }
-
+[Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
 class BonusLifeUpgrade : StandardUpgrade
 {
     public BonusLifeUpgrade(string id, int weight) : base(id, weight) { }

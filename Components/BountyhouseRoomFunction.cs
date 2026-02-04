@@ -1,5 +1,6 @@
 ﻿using MTM101BaldAPI;
 using MTM101BaldAPI.Components;
+using MTM101BaldAPI.Components.Animation;
 using MTM101BaldAPI.Registers;
 using System;
 using System.Collections.Generic;
@@ -61,11 +62,11 @@ namespace EndlessFloorsForever.Components
         static internal SoundObject audRing;
 
         [SerializeField]
-        internal CustomSpriteAnimator animator;
+        internal CustomSpriteRendererAnimator animator;
 
         private readonly float dividerAmount = EndlessForeverPlugin.Instance.InGameMode ? Mathf.Max(1.15f, 1.5f - ((Mathf.CeilToInt(EndlessForeverPlugin.currentFloorData.FloorID / 15f) - 1f) * 0.1f)) : 1.5f;
 
-        private ItemObject bountyObject => EndlessForeverPlugin.arcadeAssets["Store/YTPBountyObject"] as ItemObject;
+        private ItemObject bountyObject => EndlessForeverPlugin.arcadeAssets.Get<ItemObject>("Store/YTPBountyObject");
 
         public override void Initialize(RoomController room)
         {

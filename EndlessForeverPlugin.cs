@@ -9,6 +9,7 @@ using MonoMod.Utils;
 using MTM101BaldAPI;
 using MTM101BaldAPI.AssetTools;
 using MTM101BaldAPI.Components;
+using MTM101BaldAPI.Components.Animation;
 using MTM101BaldAPI.ObjectCreation;
 using MTM101BaldAPI.Reflection;
 using MTM101BaldAPI.Registers;
@@ -17,21 +18,11 @@ using MTM101BaldAPI.UI;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Reflection;
-using System.Runtime.InteropServices.ComTypes;
-using System.Runtime.Remoting.Messaging;
-using System.Text;
 using TMPro;
 using UnityCipher;
 using UnityEngine;
-using UnityEngine.Analytics;
-using UnityEngine.Events;
-using UnityEngine.SocialPlatforms.Impl;
-using UnityEngine.TextCore;
-using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
 namespace EndlessFloorsForever;
@@ -39,6 +30,7 @@ namespace EndlessFloorsForever;
 [BepInPlugin(PLUGIN_GUID, PLUGIN_NAME, PLUGIN_VERSION)]
 [BepInDependency("mtm101.rulerp.bbplus.baldidevapi", "8.1.0.0")]
 [BepInIncompatibility("mtm101.rulerp.baldiplus.endlessfloors")]
+[BepInIncompatibility("alexbw145.bbplus.endlessfloorslite")]
 [BepInDependency("alexbw145.baldiplus.pinedebug", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("pixelguy.pixelmodding.baldiplus.custommainmenusapi", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("pixelguy.pixelmodding.baldiplus.custommusics", BepInDependency.DependencyFlags.SoftDependency)]
@@ -47,16 +39,15 @@ public class EndlessForeverPlugin : BaseUnityPlugin
 {
     internal const string PLUGIN_GUID = "alexbw145.baldiplus.arcadeendlessforever";
     private const string PLUGIN_NAME = "Arcade Endless Forever";
-    private const string PLUGIN_VERSION = "0.0.6.0";
+    private const string PLUGIN_VERSION = "0.0.7.0";
 
     public static EndlessForeverPlugin Instance { get; private set; }
     public static readonly AssetManager arcadeAssets = new AssetManager();
-    public readonly Dictionary<string, Sprite> UpgradeIcons = new Dictionary<string, Sprite>(); // Todo: make this associate with the asset manager??
     internal static ManualLogSource Log = new ManualLogSource("Arcade Endless Forever Logger");
     internal ArcadeEndlessForeverSave gameSave = new ArcadeEndlessForeverSave();
-    public Dictionary<string, byte> Counters => gameSave.Counters;
-    public bool HasUpgrade(string type) => gameSave.HasUpgrade(type);
-    public int GetUpgradeCount(string type) => gameSave.GetUpgradeCount(type);
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)] public Dictionary<string, byte> Counters => gameSave.Counters;
+    public bool HasUpgrade(string type) => false;
+    public int GetUpgradeCount(string type) => 0;
     public bool InGameMode => gameSave.IsInfGamemode;
 
     internal ConfigEntry<bool> forceSets;
@@ -77,7 +68,7 @@ public class EndlessForeverPlugin : BaseUnityPlugin
     public static FloorData currentFloorData => Instance.gameSave.myFloorData;
 
     internal List<WeightedFieldTrip> fieldTrips { get; private set; } = new List<WeightedFieldTrip>();
-    public static readonly Dictionary<string, StandardUpgrade> Upgrades = new Dictionary<string, StandardUpgrade>();
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)] public static readonly Dictionary<string, StandardUpgrade> Upgrades = new Dictionary<string, StandardUpgrade>();
 
     public static readonly List<WeightedTexture2D> wallTextures = new List<WeightedTexture2D>();
     public static readonly List<WeightedTexture2D> facultyWallTextures = new List<WeightedTexture2D>();
@@ -102,7 +93,7 @@ public class EndlessForeverPlugin : BaseUnityPlugin
     }
 
     public void AddFieldTrip(WeightedFieldTrip fieldtrip) => fieldTrips.Add(fieldtrip);
-    public static void RegisterUpgrade(StandardUpgrade upgrade) => Upgrades.Add(upgrade.id, upgrade);
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)] public static void RegisterUpgrade(StandardUpgrade upgrade) { }
 
     private void Awake()
     {
@@ -462,19 +453,6 @@ Current pre-release version: " + PLUGIN_VERSION, false);
             ];
         AccessTools.Field(typeof(MainGameManager), "allNotebooksNotification").SetValue(inflevel.manager, allRegular);
         ((InfGameManager)inflevel.manager).F99AllNotebooks = allF99;
-        string iconPath = Path.Combine(AssetLoader.GetModPath(this), "UpgradeIcons");
-        foreach (string p in Directory.GetFiles(iconPath))
-        {
-            Texture2D tex = AssetLoader.TextureFromFile(p);
-            Sprite spr = AssetLoader.SpriteFromTexture2D(tex, Vector2.one / 2f, 25f);
-            UpgradeIcons.Add(Path.GetFileNameWithoutExtension(p), spr);
-        }
-        arcadeAssets.AddRange<Texture2D>([
-            AssetLoader.TextureFromMod(this, "UpgradeSlot5.png"),
-            ],
-            [
-                "UpgradeSlot5",
-                ]);
         arcadeAssets.AddRange<Sprite>([
             AssetLoader.SpriteFromTexture2D(AssetLoader.TextureFromMod(this, "MissingSlot.png"), 50f)
             ],
@@ -499,6 +477,7 @@ Current pre-release version: " + PLUGIN_VERSION, false);
                 "Store/WarehouseCeil",
                 "Store/WarehouseFloor"
                 ]);
+#if false
         var upgradeObject = new ItemBuilder(Info)
             .SetNameAndDescription("UPGRADE, ERROR", "ERROR ERROR ERROR! SHOULD NOT BE SEEING THIS!")
             .SetSprites(arcadeAssets.Get<Sprite>("OutOfOrderSlot"), arcadeAssets.Get<Sprite>("OutOfOrderSlot"))
@@ -509,6 +488,7 @@ Current pre-release version: " + PLUGIN_VERSION, false);
             .SetEnum("EndlessUpgrade")
             .Build();
         arcadeAssets.Add<ItemObject>("Store/UpgradeObject", upgradeObject);
+#endif
         var storeRoomFunction = Resources.FindObjectsOfTypeAll<StoreRoomFunction>().Last(x => !x.name.ToLower().Contains("tutorial"));
         GameObject shopcontainer = new GameObject("UpgradeWarehouseRoom", typeof(RoomFunctionContainer), typeof(UpgradeWarehouseRoomFunction), typeof(DoorAssignerRoomFunction));
         shopcontainer.ConvertToPrefab(true);
@@ -533,7 +513,7 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         DestroyImmediate(warekeeper.GetComponentInChildren<Animator>());
         DestroyImmediate(warekeeper.GetComponent<PropagatedAudioManagerAnimator>());
         var volumeanim = warekeeper.gameObject.AddComponent<CustomVolumeAnimator>();
-        shopcontainer.GetComponent<UpgradeWarehouseRoomFunction>().animator = warekeeper.GetChild(0).gameObject.AddComponent<CustomSpriteAnimator>();
+        shopcontainer.GetComponent<UpgradeWarehouseRoomFunction>().animator = warekeeper.GetChild(0).gameObject.AddComponent<CustomSpriteRendererAnimator>();
         var spriteanimator = shopcontainer.GetComponent<UpgradeWarehouseRoomFunction>().animator;
         volumeanim.animator = spriteanimator;
         volumeanim.audioSource = spriteanimator.GetComponent<AudioSource>();
@@ -541,27 +521,30 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         propagatedWare.audioDevice = volumeanim.audioSource;
         propagatedWare.ReflectionSetVariable("maxDistance", 200f); // I forever am using this to waste ram.
         shopcontainer.GetComponent<UpgradeWarehouseRoomFunction>().storekeeperAudMan = propagatedWare;
-        spriteanimator.spriteRenderer = spriteanimator.GetComponent<SpriteRenderer>();
+        spriteanimator.renderer = spriteanimator.GetComponent<SpriteRenderer>();
         volumeanim.GetComponent<SpriteRenderer>().sprite = AssetLoader.SpriteFromMod(this, Vector2.one/2f, 28f, "UpgradeWares", "Juan_Base.png");
         var hotspot = Instantiate(storeroombase.Find("JohnnyHotspot"), roombase.transform, true);
         shopcontainer.GetComponent<UpgradeWarehouseRoomFunction>().johnnyHotspot = hotspot;
         warekeeper.transform.localPosition += (Vector3.down * 0.2f) + (Vector3.forward * 1.5f);
         warekeeper.transform.localRotation = Quaternion.Euler(0f, 0f, 358f);
         shopcontainer.GetComponent<UpgradeWarehouseRoomFunction>().mouthAnimator = volumeanim;
-        UpgradeWarehouseRoomFunction.anims.AddRange(new Dictionary<string, CustomAnimation<Sprite>>()
+        spriteanimator.LoadAnimations(new Dictionary<string, SpriteAnimation>()
         {
-            { "Idle", new CustomAnimation<Sprite>([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_2")], 1f) },
-            { "Talk1", new CustomAnimation<Sprite>([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_0")], 0.25f) },
-            { "Talk2", new CustomAnimation<Sprite>([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_4")], 0.25f) },
-            { "IdleFrown", new CustomAnimation<Sprite>([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_3")], 1f) },
-            { "Talk3", new CustomAnimation<Sprite>([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_1")], 0.25f) }
+            { "Idle", new SpriteAnimation([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_2")], 1f) },
+            { "Talk1", new SpriteAnimation([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_0")], 0.25f) },
+            { "Talk2", new SpriteAnimation([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_4")], 0.25f) },
+            { "IdleFrown", new SpriteAnimation([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_3")], 1f) },
+            { "Talk3", new SpriteAnimation([Resources.FindObjectsOfTypeAll<Sprite>().Last(x => x.name == "JohnnyMouthSheet_1")], 0.25f) }
         });
+        shopcontainer.GetComponent<UpgradeWarehouseRoomFunction>().mouthAnimator.animator = spriteanimator;
+
         UpgradeWarehouseRoomFunction.animDefines.AddRange([
             ["Idle", "Talk2", "Talk1"],
             ["IdleFrown", "Talk2", "Talk3"],
             ["IdleFrown", "Talk3", "Talk2"],
             ["Idle", "Talk1", "Talk2"],
         ]);
+        volumeanim.sensitivity = null;
         Instantiate(storeroombase.Find("CashRegister"), roombase.transform, true);
         var unlazywayWare = shopcontainer.GetComponent<UpgradeWarehouseRoomFunction>();
         unlazywayWare.audAid = ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "UpgradeWares", "JUN_Help.wav"), "Vfx_Juan_Aid", SoundType.Voice, Color.white);
@@ -593,8 +576,8 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         ceilContainerWarehouse.name = "WarehouseHangar";
         ceilContainerWarehouse.GetComponent<SpriteRenderer>().sprite = AssetLoader.SpriteFromMod(this, new(0.5f, 1f), 28f, "UpgradeWares", "WarehouseHangars.png");
 
-        var button = Instantiate(storeroombase.Find("GameButton_1"), new Vector3(65f, 0f, 35f), Quaternion.Euler(0f, 90f, 0f), roombase.transform);
-        button = Instantiate(storeroombase.Find("GameButton_1"), new Vector3(65f, 0f, 25f), Quaternion.Euler(0f, 90f, 0f), roombase.transform);
+        var button = Instantiate(storeroombase.Find("RstockButton"), new Vector3(65f, 0f, 35f), Quaternion.Euler(0f, 90f, 0f), roombase.transform);
+        button = Instantiate(storeroombase.Find("RstockButton"), new Vector3(65f, 0f, 25f), Quaternion.Euler(0f, 90f, 0f), roombase.transform);
         var text = new GameObject("TEEXT", typeof(TextMeshPro)).GetComponent<TextMeshPro>();
         text.transform.SetParent(button, false);
         text.color = Color.black;
@@ -652,11 +635,13 @@ Current pre-release version: " + PLUGIN_VERSION, false);
             direction = Direction.East,
             poster = restock
         }]);
+        HashSet<BasicObjectData> objectsToRemove = new HashSet<BasicObjectData>();
+        GameObject counterPrefab = null;
         for (int i = 0; i < warehouse.basicObjects.Count; i++)
         {
             switch (i)
             {
-                case 1 or 4:
+                /*case 1 or 4:
                     warehouse.basicObjects[i].rotation = Quaternion.Euler(0f, 90f, 0f);
                     break;
                 case 2 or 3:
@@ -671,13 +656,69 @@ Current pre-release version: " + PLUGIN_VERSION, false);
                         rotation = warehouse.basicObjects[i].rotation,
                         replaceable = true
                     });
-                    break;
+                    break;*/
                 default:
                     if (warehouse.basicObjects[i].prefab.name == "JohnnySign")
                         warehouse.basicObjects[i].prefab = ceilContainerWarehouse.transform;
+                    else if (warehouse.basicObjects[i].prefab.name == "Counter")
+                    {
+                        objectsToRemove.Add(warehouse.basicObjects[i]);
+                        if (counterPrefab == null)
+                            counterPrefab = warehouse.basicObjects[i].prefab.gameObject;
+                    }
                     break;
             }
         }
+        warehouse.basicObjects.RemoveAll(objectsToRemove.Contains);
+        warehouse.basicObjects.AddRange([new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(35f, -1.38f, 53f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(22.5f, -1.38f, 20f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(47f, -1.38f, 20f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(17f, -1.38f, 3f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(52.5f, -1.38f, 3f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(15f, -1.38f, 47f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(55f, -1.38f, 47f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        }]);
         for (int item = 0; item < 6; item++)
             warehouse.itemSpawnPoints.Add(new ItemSpawnPoint());
         for (int i = 0; i < warehouse.itemSpawnPoints.Count; i++) // This feels like doing a base game edit...
@@ -738,9 +779,13 @@ Current pre-release version: " + PLUGIN_VERSION, false);
                 case 16:
                     warehouse.itemSpawnPoints[i].position = new Vector2(10f, 47f);
                     break;
+                default:
+                    warehouse.itemSpawnPoints.RemoveAt(i);
+                    i--;
+                    break;
             }
         }
-        var pricetagPrefab = Resources.FindObjectsOfTypeAll<PriceTag>().Last(x => x.name == "PriceTag");
+        var pricetagPrefab = Resources.FindObjectsOfTypeAll<PriceTag>().Last(x => x.gameObject.activeSelf);
         List<PriceTag> tags = new List<PriceTag>();
         for (int i = 0; i < warehouse.itemSpawnPoints.Count; i++) // This is dumb...
         {
@@ -831,6 +876,7 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         warehouse.ceilTex = arcadeAssets.Get<Texture2D>("Store/WarehouseCeil");
         warehouse.florTex = arcadeAssets.Get<Texture2D>("Store/WarehouseFloor");
         warehouse.windowChance = 0.6f;
+        shopcontainer.GetComponent<UpgradeWarehouseRoomFunction>().stickerBase = ItemMetaStorage.Instance.FindByEnum(Items.StickerPack).itemObjects.Last(x => x.name == "StickerPack_Normal");
 
         // YTP Bountyhouse Storekeeper (The store where you can trade in items for more YTPs.)
         arcadeAssets.AddRange<Texture2D>([
@@ -858,7 +904,7 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         var model = GameObject.CreatePrimitive(PrimitiveType.Cube);
         model.name = "Model";
         model.transform.SetParent(bountyItemPrefab.transform, false);
-        model.GetComponent<MeshRenderer>().SetMaterial(pricetagPrefab.GetComponentsInChildren<MeshRenderer>().Last().GetMaterial());
+        model.GetComponent<MeshRenderer>().SetMaterial(pricetagPrefab.GetComponent<RendererContainer>().renderers[0].GetMaterial());
         model.transform.localScale = new Vector3(2f, 2f, 1f);
         Destroy(model.GetComponent<BoxCollider>());
         var itemFrame = new GameObject("Frame", typeof(SpriteRenderer));
@@ -889,11 +935,11 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         bountykeeper.localRotation = Quaternion.Euler(0f, 90f, 0f);
         bountykeeper.localPosition = new Vector3(63.8f, bountykeeper.localPosition.y, 24.42f);
         volumeanim = bountykeeper.gameObject.AddComponent<CustomVolumeAnimator>();
-        shopcontainer.GetComponent<BountyhouseRoomFunction>().animator = bountykeeper.GetChild(0).gameObject.AddComponent<CustomSpriteAnimator>();
+        shopcontainer.GetComponent<BountyhouseRoomFunction>().animator = bountykeeper.GetChild(0).gameObject.AddComponent<CustomSpriteRendererAnimator>();
         spriteanimator = shopcontainer.GetComponent<BountyhouseRoomFunction>().animator;
         volumeanim.animator = spriteanimator;
         volumeanim.audioSource = spriteanimator.GetComponent<AudioSource>();
-        spriteanimator.spriteRenderer = spriteanimator.GetComponent<SpriteRenderer>();
+        spriteanimator.renderer = spriteanimator.GetComponent<SpriteRenderer>();
         spriteanimator.gameObject.SetActive(false);
         volumeanim.GetComponent<SpriteRenderer>().sprite = placeholdcardboard;
         volumeanim.enabled = false;
@@ -940,11 +986,12 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         new(5, 0), new(5, 4),
         new(6, 1), new(6, 2), new(6, 3),];
         //bountyhouse.cells.DoIf(cell => cell.pos == new IntVector2(0, 2) || cell.pos == new IntVector2(6, 2), (cell) => cell.type = 0);
+        objectsToRemove = new HashSet<BasicObjectData>();
         for (int i = 0; i < bountyhouse.basicObjects.Count; i++)
         {
             switch (i)
             {
-                case 0:
+                /*case 0:
                     bountyhouse.basicObjects[i].rotation = Quaternion.Euler(0f, 0f, 0f);
                     bountyhouse.basicObjects[i].position = new Vector3(63f, -1.38f, 25f);
                     break;
@@ -972,13 +1019,65 @@ Current pre-release version: " + PLUGIN_VERSION, false);
                         rotation = bountyhouse.basicObjects[i].rotation,
                         replaceable = true
                     });
-                    break;
+                    break;*/
                 default:
                     if (bountyhouse.basicObjects[i].prefab.name == "JohnnySign")
                         bountyhouse.basicObjects[i].prefab = ceilContainerBountyhouse.transform;
+                    else if (bountyhouse.basicObjects[i].prefab.name == "Counter" || bountyhouse.basicObjects[i].prefab.name == "Packet_O_Matic")
+                        objectsToRemove.Add(bountyhouse.basicObjects[i]);
                     break;
             }
         }
+        bountyhouse.basicObjects.RemoveAll(objectsToRemove.Contains);
+        bountyhouse.basicObjects.AddRange([new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(63f, -1.38f, 25f),
+            rotation = Quaternion.Euler(Vector3.zero),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(30f, -1.38f, 23f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(30f, -1.38f, 26f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(17f, -1.38f, 3f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(42f, -1.38f, 3f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(15f, -1.38f, 47f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        },
+        new()
+        {
+            prefab = counterPrefab.transform,
+            position = new(45f, -1.38f, 47f),
+            rotation = Quaternion.Euler(Vector3.up * 90f),
+            replaceable = false
+        }]);
         for (int i = 0; i < bountyhouse.itemSpawnPoints.Count; i++) // This feels like doing a base game edit...
         {
             switch (i)
@@ -1145,7 +1244,7 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         store.light = refstore.light;
         store.potentialRooms = refstore.potentialRooms.Clone() as WeightedRoomAsset[];
         roomgrp.AddRange([
-        store,
+        //store,
         new RoomGroup()
         {
             stickToHallChance = 1f,
@@ -1180,8 +1279,9 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         }]);
         inflevel.manager.levelGenerationModifier = new LevelGenerationModifier()
         {
-            additionalRoomGroup = roomgrp.ToArray()
+            additionalRoomGroup = roomgrp
         };
+#if false
         // Inbox System
         GameObject inboxPrefab = new GameObject("InfInbox", typeof(Inbox));
         inboxPrefab.ConvertToPrefab(true);
@@ -1257,7 +1357,7 @@ Current pre-release version: " + PLUGIN_VERSION, false);
             prefab = Resources.FindObjectsOfTypeAll<SwingDoor>().Last(d => d.name == "Door_Auto")
         }*/
         //Pitstop.doors.Add(new DoorData(0, Resources.FindObjectsOfTypeAll<Door>().Last(x => x.name == "ClassDoor_Standard"), new(35, 13), Direction.East));
-
+#endif
         yield return "Creating base upgrades...";
         Texture2D presentTex = AssetLoader.TextureFromMod(this, "PresentIcon_Large.png");
         Sprite presentSprite = AssetLoader.SpriteFromTexture2D(presentTex, Vector2.one / 2, 50f);
@@ -1271,7 +1371,6 @@ Current pre-release version: " + PLUGIN_VERSION, false);
             .SetEnum("Present")
             .Build();
         arcadeAssets.Add("RandomPresent", presentObject);
-        EndlessUpgradeRegisters.RegisterDefaults();
         
         yield return "Grabbing local textures...";
         var ogendPath = Path.Combine(Application.streamingAssetsPath, "Modded", "mtm101.rulerp.baldiplus.endlessfloors");
@@ -1480,58 +1579,12 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         ModdedSaveSystem.CallSaveLoadAction(Instance, true, ModdedSaveSystem.GetCurrentSaveFolder(Instance));
     }
 
-    internal void ExtendGenData(GeneratorData genData)
+    internal void ExtendGenData(GeneratorData genData) // I did not bother to change and optimize this because holy shit.
     {
         var alllevels = SceneObjectMetaStorage.Instance.FindAll(x => x.value != inflevel && ((x.title == "F1" && x.number == 0) || (x.title == "F2" && x.number == 1) || (x.title == "F3" && x.number == 2)
         || (x.title == "F4" && x.number == 3) || (x.title == "F5" && x.number == 4)));
         var schoolhouselevels = SceneObjectMetaStorage.Instance.FindAll(x => x.value != inflevel && ((x.title == "F1" && x.number == 0) || (x.title == "F2" && x.number == 1) || (x.title == "F3" && x.number == 2)));
         NPCMetaStorage npcs = MTM101BaldiDevAPI.npcMetadata;
-        genData.npcs.AddRange([
-            new WeightedNPC() {
-                weight = 90,
-                selection = npcs.Get(Character.Playtime).value
-            },
-            new WeightedNPC() {
-                weight = 100,
-                selection = npcs.Get(Character.Sweep).value
-            },
-            new WeightedNPC() {
-                weight = 110,
-                selection = npcs.Get(Character.Beans).value
-            },
-            new WeightedNPC() {
-                weight = 85,
-                selection = npcs.Get(Character.Bully).value
-            },
-            new WeightedNPC() {
-                weight = 80,
-                selection = npcs.Get(Character.Crafters).value
-            },
-            new WeightedNPC() {
-                weight = 80,
-                selection = npcs.Get(Character.Chalkles).value
-            },
-            new WeightedNPC() {
-                weight = 10,
-                selection = npcs.Get(Character.LookAt).value
-            },
-            new WeightedNPC() {
-                weight = 90,
-                selection = npcs.Get(Character.Pomp).value
-            },
-            new WeightedNPC() {
-                weight = 95,
-                selection = npcs.Get(Character.Cumulo).value
-            },
-            new WeightedNPC() {
-                weight = 70,
-                selection = npcs.Get(Character.Prize).value
-            },
-            new WeightedNPC() {
-                weight = 90,
-                selection = npcs.Get(Character.DrReflex).value
-            },
-        ]);
         genData.forcedNpcs.Add(npcs.Get(Character.Principal).value);
         Dictionary<NPC, WeightedNPC> othrNPCs = new Dictionary<NPC, WeightedNPC>();
         foreach (var npc in alllevels.SelectMany(x => x.value.potentialNPCs))
@@ -1542,71 +1595,34 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         genData.npcs.AddRange(othrNPCs.Values);
         genData.forcedNpcs.AddRange(alllevels.SelectMany(x => x.value.forcedNpcs).Where(x => !genData.forcedNpcs.Contains(x)));
         RandomEventMetaStorage rngs = MTM101BaldiDevAPI.randomEventStorage;
-        genData.randomEvents.AddRange([
-            new WeightedRandomEvent()
-            {
-                selection = rngs.Get(RandomEventType.Fog).value,
-                weight = 150
-            },
-            new WeightedRandomEvent()
-            {
-                selection = rngs.Get(RandomEventType.Party).value,
-                weight = 125
-            },
-            new WeightedRandomEvent()
-            {
-                selection = rngs.Get(RandomEventType.Snap).value,
-                weight = 70
-            },
-            new WeightedRandomEvent()
-            {
-                selection = rngs.Get(RandomEventType.Flood).value,
-                weight = 90
-            },
-            new WeightedRandomEvent()
-            {
-                selection = rngs.Get(RandomEventType.Lockdown).value,
-                weight = 65
-            },
-            new WeightedRandomEvent()
-            {
-                selection = rngs.Get(RandomEventType.Gravity).value,
-                weight = 55
-            },
-            new WeightedRandomEvent()
-            {
-                selection = rngs.Get(RandomEventType.MysteryRoom).value,
-                weight = 50
-            },
-            new WeightedRandomEvent()
-            {
-                selection = rngs.Get(RandomEventType.StudentShuffle).value,
-                weight = 65
-            },
-            new WeightedRandomEvent()
-            {
-                selection = rngs.Get(RandomEventType.BalderDash).value,
-                weight = 90
-            }
-        ]);
-        Dictionary<RandomEvent, WeightedRandomEvent> events = new Dictionary<RandomEvent, WeightedRandomEvent>();
-        foreach (var otherevent in alllevels.SelectMany(x => x.value.GetCustomLevelObjects()).SelectMany(x => x.randomEvents))
+        if (genData.lvlObj.type == LevelType.Schoolhouse)
         {
-            if (!events.ContainsKey(otherevent.selection) && !genData.randomEvents.Exists(x => x.selection == otherevent.selection))
-                events.Add(otherevent.selection, otherevent);
+            foreach (var level in schoolhouselevels)
+            {
+                foreach (var randomevent in level.value.GetCustomLevelObjects().Where(x => x.type == LevelType.Schoolhouse).SelectMany(x => x.randomEvents))
+                    if (!genData.randomEvents.Exists(_event => _event.selection == randomevent.selection))
+                        genData.randomEvents.Add(randomevent);
+                foreach (var facroom in level.value.GetCustomLevelObjects().Where(x => x.type == LevelType.Schoolhouse).SelectMany(x => x.roomGroup.First(x => x.name == "Faculty").potentialRooms))
+                {
+                    if (!genData.facultyRoomAssets.Exists(rm => rm.selection == facroom.selection))
+                        genData.facultyRoomAssets.Add(new()
+                        {
+                            selection = facroom.selection,
+                            weight = 99
+                        });
+                }
+            }
         }
-        genData.randomEvents.AddRange(events.Values);
+        else
+        {
+            genData.randomEvents.AddRange(genData.lvlObj.randomEvents);
+            genData.facultyRoomAssets.AddRange(genData.lvlObj.roomGroup.First(x => x.name == "Faculty").potentialRooms);
+        }
         foreach (var room in Resources.FindObjectsOfTypeAll<RoomAsset>().Where(rm => rm.category == RoomCategory.Class))
             genData.classRoomAssets.Add(new()
             {
                 selection = room,
                 weight = room.hasActivity ? 100 : 85
-            });
-        foreach (var faculty in Resources.FindObjectsOfTypeAll<RoomAsset>().Where(rm => rm.category == RoomCategory.Faculty && rm.roomFunctionContainer?.GetComponent<LockedRoomFunction>() == null))
-            genData.facultyRoomAssets.Add(new()
-            {
-                selection = faculty,
-                weight = 99,
             });
         foreach (var lockedroom in Resources.FindObjectsOfTypeAll<RoomAsset>().Where(rm => rm.category == RoomCategory.Faculty && rm.roomFunctionContainer?.GetComponent<LockedRoomFunction>() != null))
         {
@@ -1626,6 +1642,9 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         var rooms = Resources.FindObjectsOfTypeAll<RoomAsset>();
         switch (genData.lvlObj.type)
         {
+            default:
+                genData.specialRoomAssets.AddRange(genData.lvlObj.potentialSpecialRooms);
+                break;
             case LevelType.Schoolhouse:
                 Dictionary<RoomAsset, WeightedRoomAsset> assets = new Dictionary<RoomAsset, WeightedRoomAsset>();
                 foreach (var asset in schoolhouselevels
@@ -1723,11 +1742,7 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         ]);
                 break;
             case LevelType.Maintenance:
-                genData.specialRoomAssets.AddRange([new WeightedRoomAsset()
-                {
-                    weight = 100,
-                    selection = rooms.Last(rm => rm.name == "LightbulbTesting_0")
-                },
+                genData.specialRoomAssets.AddRange([..genData.lvlObj.potentialSpecialRooms,
             new WeightedRoomAsset()
             {
                 weight = 35,
@@ -1745,199 +1760,26 @@ Current pre-release version: " + PLUGIN_VERSION, false);
             }]);
                 break;
         }
-        foreach (var office in Resources.FindObjectsOfTypeAll<RoomAsset>().Where(rm => rm.category == RoomCategory.Office))
-            genData.officeRoomAssets.Add(new()
-            {
-                selection = office,
-                weight = 99,
-            });
-        ItemMetaStorage items = MTM101BaldiDevAPI.itemMetadata;
-        genData.items.AddRange([
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.Quarter).value,
-                weight = genData.lvlObj.type == LevelType.Schoolhouse ? 111 : 101
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.AlarmClock).value,
-                weight = 125
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.Apple).value,
-                weight = 15
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.Boots).value,
-                weight = genData.lvlObj.type == LevelType.Factory ? 125 : 100
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.ChalkEraser).value,
-                weight = 125
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.DetentionKey).value,
-                weight = 102
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.GrapplingHook).value,
-                weight = 50
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.Nametag).value,
-                weight = genData.lvlObj.type == LevelType.Laboratory ? 65 : 101
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.Wd40).value,
-                weight = 103
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.PortalPoster).value,
-                weight = 50
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.PrincipalWhistle).value,
-                weight = 102
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.Scissors).value,
-                weight = 103
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.DoorLock).value,
-                weight = 100
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.Tape).value,
-                weight = 102
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.Teleporter).value,
-                weight = 15
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.ZestyBar).value,
-                weight = 105
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.DietBsoda).value,
-                weight = 120
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.Bsoda).value,
-                weight = 88
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.NanaPeel).value,
-                weight = 103
-            },
-            new WeightedItemObject()
-            {
-                selection = items.GetPointsObject(100, true),
-                weight = 15
-            },
-            new WeightedItemObject()
-            {
-                selection = items.GetPointsObject(50, true),
-                weight = 30
-            },
-            new WeightedItemObject()
-            {
-                selection = items.GetPointsObject(25, true),
-                weight = 60
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.InvisibilityElixir).value,
-                weight = 25
-            },
-            new WeightedItemObject()
-            {
-                selection = items.FindByEnum(Items.ReachExtender).value,
-                weight = 100
-            },
-            new WeightedItemObject()
-            {
-                selection = arcadeAssets.Get<ItemObject>("RandomPresent"),
-                weight = 80
-            }
-        ]);
-        Dictionary<ItemObject, WeightedItemObject> itms = new Dictionary<ItemObject, WeightedItemObject>();
-        foreach (var item in alllevels.SelectMany(x => x.value.GetCustomLevelObjects()).SelectMany(x => x.potentialItems))
-        {
-            if (!itms.ContainsKey(item.selection) && !genData.items.Exists(x => x.selection == item.selection))
-                itms.Add(item.selection, item);
-        }
-        genData.items.AddRange(itms.Values);
-        genData.hallInsertions.AddRange([
-            new WeightedRoomAsset()
-            {
-                weight = 100,
-                selection = rooms.Last(rm => rm.name == "HallStructure_0")
-            },
-            new WeightedRoomAsset()
-            {
-                weight = 100,
-                selection = rooms.Last(rm => rm.name == "HallFormation_0")
-            },
-            new WeightedRoomAsset()
-            {
-                weight = 100,
-                selection = rooms.Last(rm => rm.name == "HallFormation_2")
-            }
-        ]);
-        Dictionary<RoomAsset, WeightedRoomAsset> hallinserts = new Dictionary<RoomAsset, WeightedRoomAsset>();
-        foreach (var hall in alllevels.SelectMany(x => x.value.GetCustomLevelObjects()).SelectMany(x => x.potentialPrePlotSpecialHalls))
-        {
-            if (!hallinserts.ContainsKey(hall.selection) && !genData.hallInsertions.Exists(x => x.selection == hall.selection))
-                hallinserts.Add(hall.selection, hall);
-        }
+        genData.officeRoomAssets.AddRange(genData.lvlObj.roomGroup.First(x => x.name == "Office").potentialRooms);
+        genData.items.AddRange(genData.lvlObj.potentialItems);
+        genData.hallInsertions.AddRange(genData.lvlObj.potentialPostPlotSpecialHalls);
         genData.potentialObjectBuilders = [.. genData.lvlObj.potentialStructures];
         foreach (var structure in alllevels.SelectMany(x => x.value.GetCustomLevelObjects()).Where(x => x.type == genData.lvlObj.type).SelectMany(x => x.potentialStructures))
         {
-            if (!genData.potentialObjectBuilders.Exists(x => x.selection.prefab == structure.selection.prefab) || 
+            if (!genData.potentialObjectBuilders.Exists(x => x.selection.prefab == structure.selection.prefab) ||
                 (structure.selection.prefab is Structure_EnvironmentObjectPlacer && !genData.potentialObjectBuilders.Contains(structure) && !genData.potentialObjectBuilders.Exists(x => x.selection.parameters?.prefab?.ToList().Exists(pre => structure.selection.parameters?.prefab?.ToList().Exists(a => a.selection == pre.selection) == true) == true)))
                 genData.potentialObjectBuilders.Add(structure);
         }
         genData.forcedObjectBuilders = [.. genData.lvlObj.forcedStructures];
         foreach (var structure in alllevels.SelectMany(x => x.value.GetCustomLevelObjects()).Where(x => x.type == genData.lvlObj.type).SelectMany(x => x.forcedStructures))
         {
-            if (!genData.forcedObjectBuilders.Exists(x => x.prefab == structure.prefab) || 
+            if (!genData.forcedObjectBuilders.Exists(x => x.prefab == structure.prefab) ||
                 (structure.prefab is Structure_EnvironmentObjectPlacer && !genData.forcedObjectBuilders.Contains(structure) && !genData.forcedObjectBuilders.Exists(x => x.parameters?.prefab?.ToList().Exists(pre => structure.parameters?.prefab?.ToList().Exists(a => a.selection == pre.selection) == true) == true)))
                 genData.forcedObjectBuilders.Add(structure);
         }
-        genData.hallInsertions.AddRange(hallinserts.Values);
-        foreach (KeyValuePair<BepInEx.PluginInfo, Action<GeneratorData>> kvp in genActions)
-        {
-            try
-            {
-                kvp.Value.Invoke(genData);
-            }
-            catch (Exception e)
-            {
-                MTM101BaldiDevAPI.CauseCrash(kvp.Key, e);
-            }
-        }
     }
 }
-
+[Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
 public struct UpgradeSaveData
 {
     public string id { private set; get; }
@@ -1968,44 +1810,22 @@ internal class ArcadeEndlessForeverSave : ModdedSaveGameIOBinary
     public bool IsInfGamemode = false;
     public bool upgradeStoreHelped = false;
     public FloorData myFloorData = new FloorData();
-    public UpgradeSaveData[] Upgrades = [new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0)];
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)] public UpgradeSaveData[] Upgrades = [new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0)];
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
     public UpgradeSaveData[] inbox = [new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0),
     new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0)];
-    public Dictionary<string, byte> Counters = new Dictionary<string, byte>();
-    public byte itemSlots => Counters["slots"];
-    public byte savedGrade = 16;
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)] public Dictionary<string, byte> Counters = new Dictionary<string, byte>();
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)] public byte itemSlots => Counters["slots"];
 
     public ArcadeEndlessForeverSave()
     {
-        Counters.Add("slots", 1);
     }
 
     public override void Save(BinaryWriter writer)
     {
-        writer.Write((byte)3); //format version
+        writer.Write((byte)4); //format version
         writer.Write(currentFloor);
         writer.Write(startingFloor);
-        writer.Write((byte)Upgrades.Length);
-        for (int i = 0; i < Upgrades.Length; i++)
-        {
-            writer.Write(Upgrades[i].id);
-            writer.Write(Upgrades[i].count);
-        }
-        writer.Write(Counters.Count);
-        foreach (KeyValuePair<string, byte> item in Counters)
-        {
-            writer.Write(item.Key);
-            writer.Write(item.Value);
-        }
-        if (CoreGameManager.Instance)
-            savedGrade = (byte)CoreGameManager.Instance.GradeVal;
-        writer.Write(savedGrade);
-        writer.Write((byte)inbox.Length);
-        for (int i = 0; i < inbox.Length; i++)
-        {
-            writer.Write(inbox[i].id);
-            writer.Write(inbox[i].count);
-        }
         writer.Write(IsInfGamemode);
         writer.Write(upgradeStoreHelped);
     }
@@ -2015,17 +1835,28 @@ internal class ArcadeEndlessForeverSave : ModdedSaveGameIOBinary
         byte version = reader.ReadByte();
         currentFloor = reader.ReadInt32();
         startingFloor = reader.ReadInt32();
-        Counters.Clear();
-        int upgradeLength = reader.ReadByte();
-        for (int i = 0; i < upgradeLength; i++)
-            Upgrades[i] = new UpgradeSaveData(reader.ReadString(), reader.ReadByte());
-        int counterCount = reader.ReadInt32();
-        for (int i = 0; i < counterCount; i++)
-            Counters.Add(reader.ReadString(), reader.ReadByte());
-        savedGrade = reader.ReadByte();
-        int inboxLength = reader.ReadByte();
-        for (int i = 0; i < inboxLength; i++)
-            inbox[i] = new UpgradeSaveData(reader.ReadString(), reader.ReadByte());
+        if (version == 3) // Useless now, gotta read through.
+        {
+            int upgradeLength = reader.ReadByte();
+            for (int i = 0; i < upgradeLength; i++)
+            {
+                reader.ReadString();
+                reader.ReadByte();
+            }
+            int counterCount = reader.ReadInt32();
+            for (int i = 0; i < counterCount; i++)
+            {
+                reader.ReadString();
+                reader.ReadByte();
+            }
+            reader.ReadByte();
+            int inboxLength = reader.ReadByte();
+            for (int i = 0; i < inboxLength; i++)
+            {
+                reader.ReadString();
+                reader.ReadByte();
+            }
+        }
         if (version == 1) return;
         IsInfGamemode = reader.ReadBoolean();
         if (version == 2) return;
@@ -2045,152 +1876,29 @@ internal class ArcadeEndlessForeverSave : ModdedSaveGameIOBinary
     public override void Reset()
     {
         IsInfGamemode = CoreGameManager.Instance != null ? IsINF(CoreGameManager.Instance) : false;
-        Upgrades = [new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0)];
-        Counters = new Dictionary<string, byte>() { { "slots", 1 } };
-        savedGrade = 16;
-        inbox = [new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0),
-    new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0), new UpgradeSaveData("none", 0)];
         upgradeStoreHelped = false;
     }
 
     // For Upgrades
-    public bool HasUpgrade(string type) => GetUpgradeCount(type) > 0;
-    public bool HasEmptyUpgrade()
-    {
-        for (int i = 0; i < Upgrades.Length; i++)
-        {
-            if (Upgrades[i].id == "none")
-                return true;
-        }
-        return false;
-    }
-
-    public int GetUpgradeCount(string type)
-    {
-        if (Counters.ContainsKey(type)) return Counters[type];
-        for (int i = 0; i < Upgrades.Length; i++)
-        {
-            if (Upgrades[i].id == type)
-            {
-                return Upgrades[i].count;
-            }
-        }
-        return 0;
-    }
-
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)] public bool HasUpgrade(string type) => false;
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
+    public bool HasEmptyUpgrade() => false;
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
+    public int GetUpgradeCount(string type) => 0;
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
     public void SellUpgrade(string id)
     {
-        for (int i = 0; i < Upgrades.Length; i++)
-        {
-            if (Upgrades[i].id == id)
-            {
-                if (Upgrades[i].count == 1)
-                {
-                    Upgrades[i] = new UpgradeSaveData("none", 0);
-                    return;
-                }
-                Upgrades[i].count--;
-                return;
-            }
-        }
     }
-
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
     public void RemoveFromInbox(string id)
     {
-        for (int i = 0; i < inbox.Length; i++)
-        {
-            if (inbox[i].id == id)
-            {
-                if (inbox[i].count == 1)
-                {
-                    inbox[i] = new UpgradeSaveData("none", 0);
-                    return;
-                }
-                inbox[i].count--;
-                return;
-            }
-        }
     }
-
-    public bool AddToInbox(StandardUpgrade upgrade)
-    {
-        for (int i = 0; i < inbox.Length; i++)
-        {
-            if (inbox[i].id == "none")
-            {
-                inbox[i] = new UpgradeSaveData(upgrade.id, 1);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public bool CanPurchaseUpgrade(StandardUpgrade upgrade, UpgradePurchaseBehavior behavior, bool Inbox = false)
-    {
-        switch (behavior)
-        {
-            case UpgradePurchaseBehavior.IncrementCounter:
-                if (!Counters.ContainsKey(upgrade.id))
-                    return true;
-                if (Counters[upgrade.id] == byte.MaxValue)
-                    return false;
-                return true;
-            case UpgradePurchaseBehavior.Nothing:
-                return true;
-            case UpgradePurchaseBehavior.FillUpgradeSlot:
-                for (int i = 0; i < Upgrades.Length; i++)
-                {
-                    if (Upgrades[i].id == upgrade.id)
-                        return Upgrades[i].count < upgrade.levels.Length;
-                    else if (Upgrades[i].id == "none" && !Inbox)
-                        return true;
-                }
-                for (int i = 0; i < inbox.Length; i++)
-                {
-                    if (inbox[i].id == "none" && Inbox)
-                        return true;
-                }
-                return false;
-        }
-        throw new NotImplementedException("Not Implemented:" + behavior.ToString());
-    }
-
-    public bool PurchaseUpgrade(StandardUpgrade upgrade, UpgradePurchaseBehavior behavior, bool Inbox = false)
-    {
-        switch (behavior)
-        {
-            case UpgradePurchaseBehavior.IncrementCounter:
-                if (!Counters.ContainsKey(upgrade.id))
-                    Counters.Add(upgrade.id, 0);
-                if (Counters[upgrade.id] == byte.MaxValue)
-                    return false;
-                Counters[upgrade.id]++;
-                return true;
-            case UpgradePurchaseBehavior.Nothing:
-                return true;
-            case UpgradePurchaseBehavior.FillUpgradeSlot:
-                for (int i = 0; i < Upgrades.Length; i++)
-                {
-                    if (Upgrades[i].id == upgrade.id)
-                    {
-                        Upgrades[i].count++;
-                        return true;
-                    }
-                    else if (Upgrades[i].id == "none" && !Inbox)
-                    {
-                        Upgrades[i] = new UpgradeSaveData(upgrade.id, 1);
-                        return true;
-                    }
-                }
-                for (int i = 0; i < inbox.Length; i++)
-                {
-                    if (inbox[i].id == "none" && Inbox)
-                        return AddToInbox(upgrade);
-                }
-                return false;
-        }
-        throw new NotImplementedException("Not Implemented:" + behavior.ToString());
-    }
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
+    public bool AddToInbox(StandardUpgrade upgrade) => false;
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
+    public bool CanPurchaseUpgrade(StandardUpgrade upgrade, UpgradePurchaseBehavior behavior, bool Inbox = false) => false;
+    [Obsolete("v0.13.X version is in use, DO NOT USE THIS!", true)]
+    public bool PurchaseUpgrade(StandardUpgrade upgrade, UpgradePurchaseBehavior behavior, bool Inbox = false) => false;
 }
 
 /*[Serializable]

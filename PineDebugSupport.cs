@@ -1,12 +1,6 @@
-﻿using EndlessFloorsForever.Components;
-using HarmonyLib;
-using PineDebug;
+﻿using PineDebug;
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using UnityEngine;
 
 namespace EndlessFloorsForever
 {
@@ -17,6 +11,7 @@ namespace EndlessFloorsForever
             yield return "Loading PineDebug addon: Arcade Endless Forever";
             var buttonlist = new PineDebugManager.PineButtonList("Upgrades");
             var menu = PineDebugManager.PineButtonList.Get("Menu");
+#if false
             menu.Add(PineDebugManager.CreateButton("Upgrades", () =>
             {
                 PineDebugManager.Instance.ChangePage(menu, buttonlist);
@@ -57,6 +52,7 @@ namespace EndlessFloorsForever
                     PineDebugManager.Instance.audMan.PlaySingle(PineDebugManager.pinedebugAssets.Get<SoundObject>("Button2"));
                 }, upgrade.GetIcon(0).texture));
             }
+#endif
             var floorPicker = PineDebugManager.CreateTextInput("Arcade Mode Floor Picker", InputType._int, (text) =>
             {
                 int value = Convert.ToInt32(text);
@@ -71,9 +67,6 @@ namespace EndlessFloorsForever
             }, (text) => {
                 text = "1";
             }, "1");
-            // I will do something about this in future PineDebug updates...
-            PineDebugManager.PineButtonList.Get("Levels").Add(floorPicker);
-            PineDebugManager.PineButtonList.Get("Levels").Remove(floorPicker);
             PineDebugManager.PineButtonList.Get("Levels").Insert(0, floorPicker);
         }
     }
