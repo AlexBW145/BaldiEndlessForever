@@ -462,6 +462,7 @@ public class InfGameManager : MainGameManager
         EndlessForeverPlugin.Instance.inflevel.levelNo = EndlessForeverPlugin.Instance.gameSave.currentFloor - 1;
         EndlessForeverPlugin.Instance.inflevel.levelTitle = "F" + EndlessForeverPlugin.Instance.gameSave.currentFloor;
         EndlessForeverPlugin.Instance.inflevel.mapPrice = (EndlessForeverPlugin.Instance.gameSave.currentFloor * 25) * Mathf.CeilToInt(EndlessForeverPlugin.Instance.gameSave.currentFloor / 8f);
+        EndlessForeverPlugin.Instance.inflevel.totalShopItems = Mathf.Clamp(Mathf.FloorToInt(EndlessForeverPlugin.Instance.gameSave.currentFloor / 3) + 3, 3, 12);
     }
 
     public override void LoadNextLevel()
@@ -481,7 +482,7 @@ public class InfGameManager : MainGameManager
             CoreGameManager.Instance.tripPlayed = false;
         }
         base.LoadNextLevel();
-        UpdateData();
+        elevatorScreen.OnLoadReady += UpdateData;
     }
     private static MethodInfo 
         alarmExc = AccessTools.DeclaredMethod(typeof(BaldiTV), "Exclamation"), 

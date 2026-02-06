@@ -1587,11 +1587,10 @@ Current pre-release version: " + PLUGIN_VERSION, false);
 
     internal void ExtendGenData(GeneratorData genData) // I did not bother to change and optimize this because holy shit.
     {
-        var alllevels = SceneObjectMetaStorage.Instance.FindAll(x => x.value != inflevel && ((x.title == "F1" && x.number == 0) || (x.title == "F2" && x.number == 1) || (x.title == "F3" && x.number == 2)
+        var alllevels = SceneObjectMetaStorage.Instance.FindAll(x => x.value != inflevel && x.tags.Contains("main") && ((x.title == "F1" && x.number == 0) || (x.title == "F2" && x.number == 1) || (x.title == "F3" && x.number == 2)
         || (x.title == "F4" && x.number == 3) || (x.title == "F5" && x.number == 4)));
-        var schoolhouselevels = SceneObjectMetaStorage.Instance.FindAll(x => x.value != inflevel && ((x.title == "F1" && x.number == 0) || (x.title == "F2" && x.number == 1) || (x.title == "F3" && x.number == 2)));
+        var schoolhouselevels = SceneObjectMetaStorage.Instance.FindAll(x => x.value != inflevel && x.tags.Contains("main") && ((x.title == "F1" && x.number == 0) || (x.title == "F2" && x.number == 1) || (x.title == "F3" && x.number == 2)));
         NPCMetaStorage npcs = MTM101BaldiDevAPI.npcMetadata;
-        genData.forcedNpcs.Add(npcs.Get(Character.Principal).value);
         Dictionary<NPC, WeightedNPC> othrNPCs = new Dictionary<NPC, WeightedNPC>();
         foreach (var npc in alllevels.SelectMany(x => x.value.potentialNPCs))
         {
@@ -1768,6 +1767,11 @@ Current pre-release version: " + PLUGIN_VERSION, false);
         }
         genData.officeRoomAssets.AddRange(genData.lvlObj.roomGroup.First(x => x.name == "Office").potentialRooms);
         genData.items.AddRange(genData.lvlObj.potentialItems);
+        genData.lvlObj.forcedItems.DoIf(itm => itm.itemType != Items.BusPass, itm => genData.items.Add(new()
+        {
+            selection = itm,
+            weight = 150
+        }));
         genData.hallInsertions.AddRange(genData.lvlObj.potentialPostPlotSpecialHalls);
         genData.potentialObjectBuilders = [.. genData.lvlObj.potentialStructures];
         foreach (var structure in alllevels.SelectMany(x => x.value.GetCustomLevelObjects()).Where(x => x.type == genData.lvlObj.type).SelectMany(x => x.potentialStructures))
